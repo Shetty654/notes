@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: notes
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/notes
+    username: root
+    password: Dishanshetty@1
+
+logging:
+  level:
+    com.example.notes: DEBUG
+    org.springframework.security: debug
+
+jwt:
+  secret: 3K7pM9nQ2rS5tU8vW1xY4zA6bC9dE2fG5hJ8kL1mN4oP7qR0sT3uV6wX9yZ2aB5c
+  jwtExpirationMs: 86400000
+
