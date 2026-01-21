@@ -12,7 +12,6 @@ import java.util.Set;
 @AllArgsConstructor
 @NoArgsConstructor
 public class LoginResponse {
-    private String jwt;
     private Long id;
     private String username;
     private String email;

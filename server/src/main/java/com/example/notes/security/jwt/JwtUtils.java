@@ -4,6 +4,9 @@ import com.example.notes.security.service.UserDetailsImpl;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,13 +17,16 @@ import org.springframework.web.bind.annotation.RequestHeader;
 
 import javax.crypto.SecretKey;
 import java.security.Key;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.Optional;
 
 @Component
 public class JwtUtils {
     @Value("${jwt.secret}")
     private String jwtSecret;
-
+    @Value("${jwt.cookieName}")
+    private String cookieName;
     private static Logger logger = LoggerFactory.getLogger(JwtUtils.class);
 
     @Value("${jwt.jwtExpirationMs}")
@@ -68,10 +74,14 @@ public class JwtUtils {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String parseToken(@RequestHeader("Authorization") String authorization){
-        if(authorization!=null && authorization.startsWith("Bearer ")){
-            String token = authorization.substring(7);
-            return token;
+    public String parseToken(HttpServletRequest request){
+        Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            return Arrays.stream(cookies)
+                    .filter(cookie -> cookieName.equals(cookie.getName()))
+                    .findFirst()
+                    .map(Cookie::getValue)
+                    .orElse(null);
         }
         return null;
     }

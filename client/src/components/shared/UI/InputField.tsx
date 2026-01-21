@@ -15,7 +15,7 @@ function InputField({ variant = "primary", className, ...props }: InputFieldProp
     <input
       {...props}
       className={`rounded-sm p-3 text-white bg-transparent 
-        ${INPUT_VARIANT[variant]}}`}
+        ${INPUT_VARIANT[variant]}`}
     />
   );
 }

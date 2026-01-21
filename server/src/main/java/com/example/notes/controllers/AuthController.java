@@ -10,6 +10,10 @@ import com.example.notes.repositories.RoleRepository;
 import com.example.notes.repositories.UserRepository;
 import com.example.notes.security.jwt.JwtUtils;
 import com.example.notes.security.service.UserDetailsImpl;
+import com.example.notes.security.service.UserDetailsServiceImpl;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -17,11 +21,9 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.HashSet;
 import java.util.List;
@@ -38,9 +40,10 @@ public class AuthController {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final UserDetailsServiceImpl userDetailsService;
 
     @PostMapping("/signin")
-    public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest) {
+    public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest, HttpServletResponse response) {
 
         Authentication authentication = authenticationManager
                 .authenticate(new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
@@ -51,12 +54,32 @@ public class AuthController {
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
         List<String> roles = userDetails.getAuthorities().stream().map(item -> item.getAuthority())
                 .collect(Collectors.toList());
-
+        Cookie cookie = new Cookie("token", jwt);
+        cookie.setHttpOnly(true);
+        cookie.setSecure(false);
+        cookie.setPath("/");
+        cookie.setMaxAge(24*60*60);
+        cookie.setAttribute("sameSite", "Lax");
+        response.addCookie(cookie);
         return ResponseEntity
-                .ok(new LoginResponse(jwt, userDetails.getId(), userDetails.getUsername(), userDetails.getEmail(), roles));
+                .ok(new LoginResponse(userDetails.getId(), userDetails.getUsername(), userDetails.getEmail(), roles));
     }
 
-    @PostMapping("/signup")
+    @GetMapping("/me")
+    public ResponseEntity<?> getProfile(@CookieValue("token") String token){
+        if(!jwtUtils.validateJwtToken(token)){
+            return ResponseEntity.status(HttpServletResponse.SC_UNAUTHORIZED).body("Invalid token");
+        }
+
+        String username = jwtUtils.extractAllClaims(token).getSubject();
+        if(username != null){
+            UserDetails user = userDetailsService.loadUserByUsername(username);
+            return ResponseEntity.ok(user);
+        }
+        return ResponseEntity.status(HttpServletResponse.SC_UNAUTHORIZED).body("User not found");
+    }
+
+    @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody SignupRequest request) {
         if (userRepository.existsByUsername(request.getUsername())) {
             return ResponseEntity.badRequest().body("Username is already taken!");

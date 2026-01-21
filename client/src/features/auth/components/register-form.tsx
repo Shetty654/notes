@@ -1,9 +1,12 @@
 import { useReducer } from "react";
-import Button from "../../shared/UI/Button";
-import InputField from "../../shared/UI/InputField";
+import Button from "../../../components/shared/UI/Button";
+import InputField from "../../../components/shared/UI/InputField";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGoogle, faGithub } from "@fortawesome/free-brands-svg-icons";
 import background from "../../../assets/images/background.jpg";
+import { Link } from "react-router-dom";
+import { paths } from "../../../config/paths";
+import { registerInputSchema, useRegister } from "../../../lib/auth";
 
 interface UserDetails {
   username: string;
@@ -13,10 +16,10 @@ interface UserDetails {
 
 type Action =
   | {
-      type: "CHANGE_FIELD";
-      field: keyof UserDetails;
-      value: string;
-    }
+    type: "CHANGE_FIELD";
+    field: keyof UserDetails;
+    value: string;
+  }
   | { type: "RESET" };
 
 const initialUserDetails: UserDetails = {
@@ -41,11 +44,17 @@ function userReducer(state: UserDetails, action: Action): UserDetails {
   }
 }
 
-function Register() {
+type RegisterFormProps = {
+  onSuccess?: () => void;
+};
+
+function RegisterForm({ onSuccess }: RegisterFormProps) {
   const [userDetails, dispatch] = useReducer(
     userReducer,
     initialUserDetails
   );
+
+  const register = useRegister();
 
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement>
@@ -58,7 +67,14 @@ function Register() {
   }
 
   function handleSubmit() {
-    console.log("Submitting:", userDetails);
+    console.log(userDetails);
+    const data = registerInputSchema.parse(userDetails);
+    console.log(data)
+    register.mutate(data, {
+      onSuccess: () => {
+        onSuccess?.();
+      }
+    });
   }
 
   return (
@@ -77,29 +93,38 @@ function Register() {
 
         <p className="text-white font-normal">
           Already have an account?{" "}
-          <span className="underline cursor-pointer">Login</span>
+          <Link
+            to={paths.auth.login.getHref()}
+            className="underline cursor-pointer"
+          >
+            Login
+          </Link>
         </p>
         <InputField
           type="text"
           placeholder="Username"
           name="username"
+          value={userDetails.username}
           onChange={handleChange}
         />
         <InputField
           type="email"
           placeholder="Email"
           name="email"
+          value={userDetails.email}
           onChange={handleChange}
         />
         <InputField
           type="password"
           placeholder="Enter your password"
           name="password"
+          value={userDetails.password}
           onChange={handleChange}
         />
         <Button
           label="Create account"
           onClick={handleSubmit}
+          isDisabled={register.isPending}
         />
         <p className="text-center text-white">
           Or register with
@@ -121,4 +146,4 @@ function Register() {
   );
 }
 
-export default Register;
+export default RegisterForm;

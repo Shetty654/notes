@@ -16,4 +16,30 @@ export const paths = {
           `/auth/login${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ''}`,
       },
     },
+    app: {
+      root: {
+        path: '/app',
+        getHref: () => '/app',
+      },
+      dashboard: {
+        path: '',
+        getHref: () => '/app',
+      },
+      todo: {
+        path: 'todo',
+        getHref: () => '/app/todo',
+      },
+      notes: {
+        path: 'notes',
+        getHref: () => '/app/notes',
+      },
+      note: {
+        path: 'note',
+        getHref: (id:number) => `/app/notes/${id}`,
+      },
+      settings: {
+        path: 'settings',
+        getHref: () => '/app/settings',
+      },
+    }
   } as const;

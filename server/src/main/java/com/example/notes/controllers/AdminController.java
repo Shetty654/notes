@@ -8,8 +8,5 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("api/admin")
 public class AdminController {
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> test(){
-        return ResponseEntity.ok("success");
-    }
+    
 }
