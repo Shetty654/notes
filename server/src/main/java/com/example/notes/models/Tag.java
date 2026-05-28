@@ -1,5 +1,6 @@
 package com.example.notes.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -13,5 +14,6 @@ public class Tag {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @ManyToMany(mappedBy = "tagSet")
+    @JsonIgnore
     private Set<Note> noteSet;
 }

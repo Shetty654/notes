@@ -9,7 +9,7 @@ const LoginRoute = () => {
   const redirectTo = searchParams.get("redirectTo");
 
   return (
-    <AuthLayout title="Login">
+    <AuthLayout title="Welcome back." description="Sign in to continue your journey. Everything you left behind is waiting for you.">
       <LoginForm
         onSuccess={() => {
           navigate(redirectTo ?? paths.app.notes.getHref(), {

@@ -6,17 +6,20 @@ import com.example.notes.models.User;
 import com.example.notes.payloads.LoginRequest;
 import com.example.notes.payloads.LoginResponse;
 import com.example.notes.payloads.SignupRequest;
+import com.example.notes.payloads.UserDTO;
 import com.example.notes.repositories.RoleRepository;
 import com.example.notes.repositories.UserRepository;
 import com.example.notes.security.jwt.JwtUtils;
 import com.example.notes.security.service.UserDetailsImpl;
 import com.example.notes.security.service.UserDetailsServiceImpl;
+import com.example.notes.services.EphemeralTokenStore;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -25,9 +28,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
@@ -41,6 +42,7 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final UserDetailsServiceImpl userDetailsService;
+    private final EphemeralTokenStore ephemeralTokenStore;
 
     @PostMapping("/signin")
     public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest, HttpServletResponse response) {
@@ -73,8 +75,10 @@ public class AuthController {
 
         String username = jwtUtils.extractAllClaims(token).getSubject();
         if(username != null){
-            UserDetails user = userDetailsService.loadUserByUsername(username);
-            return ResponseEntity.ok(user);
+            UserDetailsImpl userDetails = userDetailsService.loadUserByUsername(username);
+            List<String> roles = userDetails.getAuthorities().stream().map(item -> item.getAuthority())
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(new UserDTO(userDetails.getId(), userDetails.getEmail(), userDetails.getUsername(), roles));
         }
         return ResponseEntity.status(HttpServletResponse.SC_UNAUTHORIZED).body("User not found");
     }
@@ -116,5 +120,13 @@ public class AuthController {
         user.setRoles(roles);
         userRepository.save(user);
         return ResponseEntity.ok("User registered successfully!");
+    }
+
+    @PostMapping("/ws-token")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<?> generateWsToken() {
+        Map<String, String> map = new HashMap<>();
+        map.put("token", ephemeralTokenStore.generateToken());
+        return ResponseEntity.ok(map);
     }
 }

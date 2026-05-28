@@ -1,6 +1,7 @@
 package com.example.notes.controllers;
 
 import com.example.notes.payloads.NoteDTO;
+import com.example.notes.payloads.TagDTO;
 import com.example.notes.security.service.UserDetailsImpl;
 import com.example.notes.services.NoteService;
 import lombok.AllArgsConstructor;
@@ -32,7 +33,7 @@ public class NoteController {
         return ResponseEntity.ok(noteService.getNoteById(noteId, userDetails.getId()));
     }
 
-    @PutMapping("/{id}")
+    @PatchMapping("/{id}")
     public ResponseEntity<?> updateNote(@PathVariable("id") Long noteId, @RequestBody NoteDTO request, Authentication authentication){
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
         return ResponseEntity.ok(noteService.updateNote(noteId, request, userDetails.getId()));
@@ -43,6 +44,12 @@ public class NoteController {
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
         noteService.deleteNote(noteId, userDetails.getId());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/tags")
+    public ResponseEntity<?> createTag(@PathVariable("id") Long noteId, Authentication authentication, @RequestBody TagDTO request){
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        return ResponseEntity.ok(noteService.createTag(noteId, userDetails.getId(), request.getTagName()));
     }
 }
 

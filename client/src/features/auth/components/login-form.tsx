@@ -4,10 +4,12 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGoogle, faGithub } from "@fortawesome/free-brands-svg-icons";
 import { useReducer, type ChangeEvent } from "react";
 import { loginInputSchema, useLogin } from "../../../lib/auth";
+import { useNavigate } from "react-router-dom";
+import { paths } from "../../../config/paths";
 
 
 interface LoginFormProps {
-  onSuccess?: () => void;
+  onSuccess: () => void;
 }
 
 interface LoginFormState {
@@ -31,6 +33,7 @@ function LoginForm({ onSuccess }: LoginFormProps) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
   const login = useLogin();
+  let navigate = useNavigate();
 
   function handleChange(e: ChangeEvent<HTMLInputElement>) {
     dispatch({
@@ -42,47 +45,53 @@ function LoginForm({ onSuccess }: LoginFormProps) {
   function handleSubmit() { 
     const data = loginInputSchema.parse(state);
     login.mutate(data);
-    console.log("success");
+    onSuccess();
   }
 
   return (
     <>
+    <h1 className="text-5xl text-white font-bold">Login</h1>
       <InputField
         type="text"
         name="username"
         placeholder="Username"
         value={state.username}
+        className="focus:outline outline-[#9C5BF6] focus:shadow-[#9C5BF6] focus:shadow-[#9C5BF6] shadow-sm"
         onChange={handleChange}
       />
 
       <InputField
         type="password"
         name="password"
+        className="focus:outline outline-[#9C5BF6] focus:shadow-[#9C5BF6] shadow-sm"
         placeholder="Enter your password"
         value={state.password}
         onChange={handleChange}
       />
 
       <Button
-        label="Login"
+        label="Sign In"
         onClick={handleSubmit}  
-        // isDisabled={login.isPending}
+        className="bg-linear-to-r from-[#803EEE] via-[#9C5BF6] to-[#A583F9] py-3 text-white font-semibold rounded-2xl shadow-sm shadow-[#803EEE] hover:shadow-2xl transition-shadow duration-200"
       />
 
-      <p className="text-center text-white">Or login with</p>
+      <p className="text-center text-white">Or continue with</p>
 
       <div className="flex gap-3">
         <Button
           label="Google"
           icon={<FontAwesomeIcon icon={faGoogle} />}
           variant="secondary"
+          className="rounded-xl border border-[#2D2D31] bg-[#18181C] hover:bg-white/10"
         />
         <Button
           label="Github"
           icon={<FontAwesomeIcon icon={faGithub} />}
           variant="secondary"
+          className="rounded-xl border border-[#2D2D31] bg-[#18181C] hover:bg-white/10"
         />
       </div>
+      <p className="text-[#777484] text-center">Don't have an account? <span onClick={()=>navigate(paths.auth.register.getHref())} className="text-[#5C43E7] hover:text-[#9C5BF6] hover:cursor-pointer">Create one</span></p>
     </>
   );
 }

@@ -8,7 +8,7 @@ export const getNote = (id:string): Promise<Note> => {
 
 export const getNoteQueryOptions = (noteId:string) => {
     return queryOptions({
-      queryKey:  ['note'],
+      queryKey:  ['note', noteId],
       queryFn: () => getNote(noteId),  
     });
 };

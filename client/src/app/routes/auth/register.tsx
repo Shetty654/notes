@@ -9,10 +9,10 @@ const RegisterRoute = () => {
   const redirectTo = searchParams.get("redirectTo");
 
   return (
-    <AuthLayout title="Create an account">
+    <AuthLayout title="Start your journey." description="Join thousands of users and build something great today.">
       <RegisterForm
         onSuccess={() => {
-          navigate(redirectTo ?? paths.home.getHref(), {
+          navigate(redirectTo ?? paths.app.notes.getHref(), {
             replace: true,
           });
         }}

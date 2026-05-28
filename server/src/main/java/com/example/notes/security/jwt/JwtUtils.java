@@ -38,6 +38,9 @@ public class JwtUtils {
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
+                .claim("roles", userDetails.getAuthorities().stream().map(grantedAuthority -> {
+                    return grantedAuthority.getAuthority().toString();
+                }).toList())
                 .signWith(getSigningKey())
                 .compact();
     }

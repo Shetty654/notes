@@ -3,9 +3,13 @@ package com.example.notes.services;
 import com.example.notes.exceptions.ResourceNotFound;
 import com.example.notes.exceptions.UnauthorizedException;
 import com.example.notes.models.Note;
+import com.example.notes.models.Tag;
 import com.example.notes.models.User;
 import com.example.notes.payloads.NoteDTO;
+import com.example.notes.payloads.TagDTO;
 import com.example.notes.repositories.NoteRepository;
+import com.example.notes.repositories.RoleRepository;
+import com.example.notes.repositories.TagRepository;
 import com.example.notes.repositories.UserRepository;
 import com.example.notes.security.service.UserDetailsImpl;
 import lombok.AllArgsConstructor;
@@ -14,9 +18,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
@@ -25,6 +27,7 @@ import java.util.stream.Collectors;
 public class NoteService {
     private final NoteRepository noteRepository;
     private final UserRepository userRepository;
+    private final TagRepository tagRepository;
 
     public NoteDTO createNote(NoteDTO request, UserDetailsImpl userDetails) {
         User user = userRepository.findById(userDetails.getId())
@@ -35,8 +38,17 @@ public class NoteService {
         note.setContent(request.getContent());
         note.setIsArchived(request.getIsArchived());
         note.setIsPinned(request.getIsPinned());
+        note.setTagSet(request.getTagSet().stream().map(tagDTO -> {
+            return convertTagDTOToTag(tagDTO);
+        }).collect(Collectors.toSet()));
         Note savedNote = noteRepository.save(note);
         return mapNoteToNoteDTO(savedNote);
+    }
+
+    private Tag convertTagDTOToTag(TagDTO tagDTO) {
+        Tag tag = new Tag();
+        tag.setName(tagDTO.getTagName());
+        return tag;
     }
 
     public List<NoteDTO> getAllNotes(Long userId) {
@@ -58,6 +70,12 @@ public class NoteService {
         noteDTO.setIsPinned(note.getIsPinned());
         noteDTO.setIsArchived(note.getIsArchived());
         noteDTO.setLastAccessedAt(note.getLastAccessedAt());
+        noteDTO.setTagSet(note.getTagSet().stream().map((tag)->{
+            TagDTO tagDTO = new TagDTO();
+            tagDTO.setId(tag.getId());
+            tagDTO.setTagName(tag.getName());
+            return tagDTO;
+        }).collect(Collectors.toSet()));
         return noteDTO;
     }
 
@@ -83,7 +101,9 @@ public class NoteService {
         note.setContent(request.getContent());
         note.setIsPinned(request.getIsPinned());
         note.setIsArchived(request.getIsArchived());
-
+        note.setTagSet(request.getTagSet().stream().map((tagDTO -> {
+            return convertTagDTOToTag(tagDTO);
+        })).collect(Collectors.toSet()));
         Note updatedNote = noteRepository.save(note);
         return mapNoteToNoteDTO(updatedNote);
     }
@@ -95,5 +115,38 @@ public class NoteService {
             throw new UnauthorizedException("You don't have access to this note");
         }
         noteRepository.delete(note);
+    }
+
+    public NoteDTO createTag(Long noteId, Long userId, String tagName) {
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFound("Note not found"));
+        if(note.getUser().getId()!=userId){
+            throw new UnauthorizedException("You don't have access to this note");
+        }
+        Tag tag = tagRepository.findByName(tagName)
+                .orElseGet(()->{
+                    Tag newTag = new Tag();
+                    newTag.setName(tagName);
+                    return tagRepository.save(newTag);
+                });
+        note.getTagSet().add(tag);
+        Note updatedNote = noteRepository.save(note);
+        return mapNoteToNoteDTO(updatedNote);
+    }
+
+    public NoteDTO deleteTag(Long noteId, Long userId, String tagName) {
+        Note note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFound("Note not found"));
+        if(note.getUser().getId() != userId){
+            throw new UnauthorizedException("You don't have access to this note");
+        }
+
+        Tag tag = tagRepository.findByName(tagName)
+                .orElseThrow(() -> new ResourceNotFound("Tag not found"));
+
+        note.getTagSet().remove(tag);
+
+        Note updatedNote = noteRepository.save(note);
+        return mapNoteToNoteDTO(updatedNote);
     }
 }

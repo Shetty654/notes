@@ -37,9 +37,13 @@ export const paths = {
         path: 'note',
         getHref: (id:number) => `/app/notes/${id}`,
       },
-      settings: {
-        path: 'settings',
-        getHref: () => '/app/settings',
+      users: {
+        path: 'users',
+        getHref: () => '/app/users',
+      },
+      metrics: {
+        path: 'metrics',
+        getHref: () => '/app/metrics',
       },
     }
   } as const;

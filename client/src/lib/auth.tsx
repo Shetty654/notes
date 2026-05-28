@@ -23,28 +23,28 @@ export const registerInputSchema = z.object({
 export type RegisterInput = z.infer<typeof registerInputSchema>;
 
 
-// const getUser = async (): Promise<User> => {
-//   const response = await api.get<User>('/auth/me');
-//   return response.data;
-// };
+const getUser = async (): Promise<User> => {
+  const response = await api.get<User>('api/auth/me');
+  return response;
+};
 
 const login = async (data: LoginInput): Promise<User> => {
   const response = await api.post<AuthResponse>('api/auth/signin', data);
-  return response.data.user;
+  return response.user;
 };
 
 const register = async (data: RegisterInput): Promise<User> => {
   const response = await api.post<AuthResponse>('api/auth/register', data);
-  return response.data.user;
+  return response.user;
 };
 
 
-// export const useUser = () => {
-//   return useQuery({
-//     queryKey: ['auth-user'],
-//     queryFn: getUser,
-//   });
-// };
+export const useUser = () => {
+  return useQuery({
+    queryKey: ['auth-user'],
+    queryFn: getUser,
+  });
+};
 
 export const useLogin = () => {
   const queryClient = useQueryClient();
@@ -69,22 +69,17 @@ export const useRegister = () => {
 };
 
 
-// export const ProtectedRoute = ({
-//   children,
-// }: {
-//   children: React.ReactNode;
-// }) => {
-//   // const user = useUser();
+// export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+//   const user = useUser();
 //   const location = useLocation();
 
 //   if (!user.data) {
 //     return (
-//       <Navigate
-//         to={paths.auth.login.getHref(location.pathname)}
-//         replace
-//       />
+//       <Navigate to={paths.auth.login.getHref(location.pathname)} replace />
 //     );
 //   }
 
 //   return children;
 // };
+
+

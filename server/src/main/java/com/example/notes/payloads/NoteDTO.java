@@ -1,5 +1,6 @@
 package com.example.notes.payloads;
 
+import com.example.notes.models.Tag;
 import jakarta.persistence.ManyToMany;
 import lombok.Data;
 
@@ -17,5 +18,5 @@ public class NoteDTO {
     private LocalDateTime lastAccessedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-
+    private Set<TagDTO> tagSet;
 }

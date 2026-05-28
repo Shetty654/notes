@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder
+                class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>[%date{yyyy-MM-dd HH:mm:ss}][%level][%c][%t] - %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+    <appender name="DELEGATE" class="com.example.notes.logging.BufferingAppenderWrapper" />
+
+    <root level="INFO">
+        <appender-ref ref="DELEGATE" />
+        <appender-ref ref="CONSOLE" />
+    </root>
+</configuration>

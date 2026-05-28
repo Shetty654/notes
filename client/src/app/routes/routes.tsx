@@ -9,6 +9,11 @@ import DashboardLayout from '../../components/Layout/dashboard-layout';
 import NotesRoute from './app/notes/notes';
 import AppRoot from './app/root';
 import NoteRoute from './app/notes/note';
+import { AdminRoute } from './app/admin-route';
+import { UsersRoute } from './app/users';
+import RegisterRoute from './auth/register';
+
+
 
 
 const convert = () => (m: any) => {
@@ -23,7 +28,8 @@ export const createAppRouter = () =>
   createBrowserRouter([
     {
       path: paths.app.root.path, // "/app"
-      element: <AppRoot />,
+      element: 
+          <AppRoot />,
       children: [
         {
           index: true,                 // /app
@@ -38,6 +44,14 @@ export const createAppRouter = () =>
               element: <NoteRoute/>
             }
           ]
+        },
+        {
+          path: paths.app.users.path,  // /app/notes
+          element: <UsersRoute />,
+        },
+        {
+          path: paths.app.metrics.path,
+          element: <AdminRoute/>,
         }
       ],
     },
@@ -49,7 +63,7 @@ export const createAppRouter = () =>
   
     {
       path: paths.auth.register.path,
-      element: <RegisterForm />,
+      element: <RegisterRoute />,
     },
   ]);
   

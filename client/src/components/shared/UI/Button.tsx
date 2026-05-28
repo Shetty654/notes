@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
 
 const BUTTON_VARIANT = {
-  primary: "w-full bg-[#6E54B5] text-black outline-2 outline-blue-500 bg-white rounded-md",
-  secondary: "w-full text-black",
+  primary: "w-full",
+  secondary: "w-full py-3",
   custom: "",
 } as const;
 
@@ -25,7 +25,7 @@ function Button({
   return (
     <button
       {...props}
-      className={`flex items-center justify-center gap-2  ${BUTTON_VARIANT[variant]} ${className}`}
+      className={`flex items-center justify-center gap-2 py-1 ${BUTTON_VARIANT[variant]} ${className}`}
     >
       {icon && <span>{icon}</span>}
       <span>{label}</span>

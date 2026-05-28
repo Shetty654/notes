@@ -3,6 +3,8 @@ import { ContentLayout } from "../../../../components/Layout/content-layout";
 import { useNote } from "../../../../features/notes/api/get-note";
 import Spinner from "../../../../components/shared/UI/spinner/spinner";
 import NoteView from "../../../../features/notes/components/note-view";
+import PermissionsGate from "../../../../lib/permissions-gate";
+import { SCOPES } from "../../../../config/permission-map";
 
 const NoteRoute = () => {
     let params = useParams();
@@ -29,7 +31,9 @@ const NoteRoute = () => {
 
     return <>
       <ContentLayout title={note.title}>
-        <NoteView noteId={noteId} />
+        <PermissionsGate scopes={[SCOPES.canEditOwnNote]}>
+          <NoteView noteId={noteId} />
+        </PermissionsGate>
       </ContentLayout>
     </>
   }

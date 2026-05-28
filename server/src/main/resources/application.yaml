@@ -15,16 +15,38 @@ spring:
     username: root
     password: Dishanshetty@1
 
+
 logging:
+  file:
+    name: logs/app.log
+
   level:
+    root: DEBUG
+
     com.example.notes: DEBUG
     org.springframework.security: debug
+    org.springframework.web: DEBUG
+    org.hibernate: ERROR
 
 jwt:
   cookieName: token
   secret: 3K7pM9nQ2rS5tU8vW1xY4zA6bC9dE2fG5hJ8kL1mN4oP7qR0sT3uV6wX9yZ2aB5c
   jwtExpirationMs: 86400000
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
 
 
+
+  endpoint:
+    health:
+      show-detail: "always"
+
+  metrics:
+    distribution:
+      percentiles-histogram:
+        all: true
 

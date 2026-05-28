@@ -2,6 +2,8 @@ package com.example.notes.models;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -10,6 +12,8 @@ import java.util.Set;
 
 @Entity
 @Data
+@ToString(exclude = "tagSet")
+@EqualsAndHashCode(exclude = "tagSet")
 public class Note {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

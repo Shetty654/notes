@@ -3,7 +3,6 @@ import Button from "../../../components/shared/UI/Button";
 import InputField from "../../../components/shared/UI/InputField";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGoogle, faGithub } from "@fortawesome/free-brands-svg-icons";
-import background from "../../../assets/images/background.jpg";
 import { Link } from "react-router-dom";
 import { paths } from "../../../config/paths";
 import { registerInputSchema, useRegister } from "../../../lib/auth";
@@ -78,19 +77,8 @@ function RegisterForm({ onSuccess }: RegisterFormProps) {
   }
 
   return (
-    <div className="flex h-screen">
-      <div className="flex-1 hidden lg:block">
-        <img
-          src={background}
-          alt="background"
-          className="w-full h-full object-cover"
-        />
-      </div>
-      <div className="flex flex-col justify-center flex-1 p-12 bg-[#2B2638] gap-6">
-        <h1 className="text-5xl text-white font-bold">
-          Create an account
-        </h1>
-
+    <>
+    <h1 className="text-5xl text-white font-bold">Create an account</h1>
         <p className="text-white font-normal">
           Already have an account?{" "}
           <Link
@@ -105,6 +93,7 @@ function RegisterForm({ onSuccess }: RegisterFormProps) {
           placeholder="Username"
           name="username"
           value={userDetails.username}
+          className="focus:outline outline-[#9C5BF6] focus:shadow-[#9C5BF6] shadow-sm"
           onChange={handleChange}
         />
         <InputField
@@ -112,6 +101,7 @@ function RegisterForm({ onSuccess }: RegisterFormProps) {
           placeholder="Email"
           name="email"
           value={userDetails.email}
+          className="focus:outline outline-[#9C5BF6] focus:shadow-[#9C5BF6] shadow-sm"
           onChange={handleChange}
         />
         <InputField
@@ -119,12 +109,13 @@ function RegisterForm({ onSuccess }: RegisterFormProps) {
           placeholder="Enter your password"
           name="password"
           value={userDetails.password}
+          className="focus:outline outline-[#9C5BF6] focus:shadow-[#9C5BF6] shadow-sm"
           onChange={handleChange}
         />
         <Button
           label="Create account"
+          className="bg-linear-to-r from-[#803EEE] via-[#9C5BF6] to-[#A583F9] py-3 text-white font-semibold rounded-2xl shadow-sm shadow-[#803EEE] hover:shadow-2xl transition-shadow duration-200"
           onClick={handleSubmit}
-          isDisabled={register.isPending}
         />
         <p className="text-center text-white">
           Or register with
@@ -133,16 +124,17 @@ function RegisterForm({ onSuccess }: RegisterFormProps) {
           <Button
             label="Google"
             icon={<FontAwesomeIcon icon={faGoogle} />}
+            className="rounded-xl border border-[#2D2D31] bg-[#18181C] hover:bg-white/10"
             variant="secondary"
           />
           <Button
             label="Github"
             icon={<FontAwesomeIcon icon={faGithub} />}
+            className="rounded-xl border border-[#2D2D31] bg-[#18181C] hover:bg-white/10"
             variant="secondary"
           />
         </div>
-      </div>
-    </div>
+    </>
   );
 }
 

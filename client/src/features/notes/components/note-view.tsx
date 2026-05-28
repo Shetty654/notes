@@ -3,14 +3,14 @@ import Spinner from "../../../components/shared/UI/spinner/spinner";
 import type { Note } from "../../../types/api";
 import { useNote } from "../api/get-note";
 import { BsThreeDots } from "react-icons/bs";
-import { useEffect, useState, type KeyboardEvent, type ChangeEvent, useRef } from "react";
+import { useEffect, useState, type KeyboardEvent, type ChangeEvent, useRef, type SyntheticEvent, type ReactNode, type FormEvent } from "react";
 import { IoIosClose } from "react-icons/io";
 import { type Tag } from "../../../types/api"
 import { AiOutlineFontSize } from "react-icons/ai";
 import { RxFontStyle } from "react-icons/rx";
 import { MdFormatItalic } from "react-icons/md";
 import { VscBold } from "react-icons/vsc";
-import { CiImageOn } from "react-icons/ci";
+import { CiImageOn, CiUser } from "react-icons/ci";
 import Button from "../../../components/shared/UI/Button";
 import InputField from "../../../components/shared/UI/form/input-field";
 import { CiUndo } from "react-icons/ci";
@@ -19,7 +19,10 @@ import { HiUnderline } from "react-icons/hi2";
 import { CiTextAlignCenter } from "react-icons/ci";
 import { CiTextAlignRight } from "react-icons/ci";
 import { CiTextAlignLeft } from "react-icons/ci";
-import { LuArrowBigLeft } from "react-icons/lu";
+import { LuArrowBigLeft, LuUser } from "react-icons/lu";
+
+import { useAddTag } from "../api/add-tag";
+import { CiCalendar } from "react-icons/ci";
 
 interface NoteViewProps {
   noteId: string;
@@ -61,29 +64,25 @@ const toolBarGroups = {
   }
 }
 
+const formatDate = new Intl.DateTimeFormat("en-US", {
+  timeStyle: "medium",
+  dateStyle: "medium"
+});
+
 function NoteView({ noteId }: NoteViewProps) {
   const noteQuery = useNote(noteId);
-  const [tags, setTags] = useState<Tag[]>([]);
   const [isAddingTag, setIsAddingTag] = useState(false);
   const [newTagName, setNewTagName] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFiles, setSelectedFiles] = useState<FileWithPreview[]>();
   const contentEditableRef = useRef<HTMLDivElement>(null);
+  const historyRef = useRef<string[]>([]);
+  const currentIndexRef = useRef(-1);
 
   if (noteQuery.isLoading) {
     return <Spinner />
   }
-
-  useEffect(() => {
-    if (noteQuery.data?.tags) {
-      setTags(noteQuery.data.tags);
-    }
-  }, [noteQuery.data?.tags]);
-
-  if (noteQuery.isLoading) {
-    return <Spinner />
-  }
-
+  
   const note = noteQuery?.data;
 
   function handleRemoveTag(tagToRemove: Tag) {
@@ -91,22 +90,30 @@ function NoteView({ noteId }: NoteViewProps) {
       if (tag.id && tagToRemove.id) {
         return tag.id !== tagToRemove.id;
       }
-      return tag.name !== tagToRemove.name;
+      return tag.tagName !== tagToRemove.tagName;
     });
-    setTags(filteredTags);
   }
 
   function handleTagInputChange(event: ChangeEvent<HTMLInputElement>): void {
     setNewTagName(event.target.value);
   }
 
+  const addTagMutation = useAddTag({
+    mutationConfig: {
+      onSuccess: () => {
+        setNewTagName("");
+        setIsAddingTag(false);
+      },
+    },
+  });
+
   function addTag() {
-    const newTag: Tag = {
-      name: newTagName
-    }
-    setTags([...tags, newTag]);
-    setNewTagName("");
-    setIsAddingTag(false);
+    if (!newTagName.trim()) return;
+    
+    addTagMutation.mutate({
+      tagName: newTagName,
+      noteId: noteId,  
+    });
   }
 
   function handleTagInputKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -118,32 +125,34 @@ function NoteView({ noteId }: NoteViewProps) {
     }
   }
 
-
   function handleToolClick(name: string): void {
     switch (name) {
       case 'image':
         fileInputRef.current?.click();
         break;
-      case 'bold':
-        const selection = window.getSelection();
-        const range = selection?.getRangeAt(0);
-        const contents = range?.extractContents();
-        const b = document.createElement('b');
+        case 'bold': {
+          const selection = window.getSelection();
+          if (!selection || selection.rangeCount === 0) break;
         
-        b.appendChild(contents);
+          const range = selection.getRangeAt(0);
+          if (range.collapsed) break;
+        
+          const fragment = range.extractContents();
+          const bold = document.createElement('b');
+          bold.appendChild(fragment);
+          range.insertNode(bold);
+        
+          const textNode = document.createTextNode('\u200B'); 
+          bold.after(textNode);
 
-        const textNode = document.createElement('textNode');
-        b.parentNode?.appendChild(textNode);
-        range?.insertNode(b);
-        range?.setStartAfter(b);
-        range?.setEndAfter(b);
-        range?.collapse(false);
-
-        selection?.removeAllRanges();
-        selection?.collapseToEnd();
-        // contentEditableRef.current?.focus();
-        // document.execCommand('bold', false);
-        break;
+          const newRange = document.createRange();
+          newRange.setStartAfter(textNode);
+          newRange.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(newRange);
+          break;
+        }
+          
       case 'under-line':
         contentEditableRef.current?.focus();
         document.execCommand('underline', false);
@@ -154,11 +163,11 @@ function NoteView({ noteId }: NoteViewProps) {
         break;
       case 'undo':
         contentEditableRef.current?.focus();
-        document.execCommand('undo', false);
+        history_undo();
         break;
       case 'redo':
         contentEditableRef.current?.focus();
-        document.execCommand('redo', false);
+        history_redo();
         break;
       case 'justifyCenter':
         contentEditableRef.current?.focus();
@@ -187,39 +196,94 @@ function NoteView({ noteId }: NoteViewProps) {
     setSelectedFiles(filesWithPreview);
   }
 
+  const history_undo = () => {
+    if (currentIndexRef.current < 0) return;
+    currentIndexRef.current -= 1;
+    if (contentEditableRef.current) {
+      contentEditableRef.current.innerHTML = currentIndexRef.current === -1 
+      ? '' 
+      : historyRef.current[currentIndexRef.current];
+    }
+  };
+
+  const history_redo = () => {
+    if(currentIndexRef.current>=historyRef.current.length-1){
+      return;
+    }
+    currentIndexRef.current += 1;
+    if (contentEditableRef.current) {
+      contentEditableRef.current.innerHTML = historyRef.current[currentIndexRef.current];
+    }
+  }
+
+  const save_history = () => {
+    const curr_editor = contentEditableRef.current?.innerHTML;
+    if (!curr_editor) return;
+  
+    if (curr_editor !== historyRef.current[historyRef.current.length - 1]) {
+      historyRef.current.push(curr_editor);
+      currentIndexRef.current += 1;
+    }
+    console.log('$', historyRef.current);
+  }
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if(e.ctrlKey && e.key==='z'){
+      e.preventDefault();
+      history_undo();
+      console.log('undo');
+    }
+    if(e.ctrlKey && e.key==='y'){
+      e.preventDefault();
+      history_redo();
+      console.log('redo');
+    }
+  }
+
+  function handleInput(event: FormEvent<HTMLDivElement>): void {
+    // console.log(history);
+    save_history();
+    console.log(history);
+  }
+
+  const tags = noteQuery.data?.tagSet || [];
+
   return (
     <div className="flex flex-col h-full gap-6">
-      <div className="flex justify-between items-center p-4 border-b">
+      <div className="flex justify-between items-center p-4">
         <h1 className="text-xl font-semibold">{note?.title}</h1>
         <BsThreeDots className="cursor-pointer" />
       </div>
       <div className="flex flex-col gap-2 p-4 flex-1">
-        <InputField label="Created By" name="createdBy" readOnly value="user">
+        <div className="flex border-y border-gray-300 py-6">
+        <InputField icon={<LuUser size={20}/>} label="Created By" name="createdBy" readOnly value="user">
         </InputField>
-        <InputField label="Created At" name="createdAt" readOnly value={note?.createdAt}></InputField>
+        <InputField icon={<CiCalendar size={20} />} label="Created At" name="createdAt" readOnly value={note?.createdAt ? formatDate.format(new Date(note.createdAt)) : "—"}></InputField>
+        </div>
+        
         <div className="flex gap-2">
           {tags.map((tag) => (
-            <div className="p-2 bg-gray-200 flex bg-gray-300 py-2 px-1 rounded-sm justify-center items-center gap-1">
-              <small>{tag.name}</small>
+            <div className="p-2 flex py-2 px-1 rounded-sm justify-center items-center gap-1 bg-[#E8E8F7]">
+              <small className="text-[#6779E3] font-semibold">{tag.tagName}</small>
               <IoIosClose onClick={() => handleRemoveTag(tag)} />
             </div>))}{
-            isAddingTag && <div>
+            isAddingTag && <div className="">
               <input type="text"
-                className="px-1 py-2"
+                className="px-1 py-2 cursor-pointer rounded-sm outline-2 outline-[#7c8cea]"
                 placeholder="Tag name.."
                 onChange={handleTagInputChange}
                 onKeyDown={handleTagInputKeyDown}
                 onBlur={addTag}
               />
             </div>}{
-            !isAddingTag && tags.length < 5 && <div className="flex gap-2 items-center py-2 px-1 rounded-sm bg-gray-300" onClick={() => setIsAddingTag(true)}>
-              <PiPlus />
-              Add new tag
+            !isAddingTag && tags.length < 5 && <div className="flex gap-2 text-gray-500 items-center py-2 px-1 rounded-sm  border-2 border-gray-300 border-dashed " onClick={() => setIsAddingTag(true)}>
+              <PiPlus opacity={40}/>
+              Add tag
             </div>}
         </div>
-        <div className="flex py-2 gap-2 rounded-lg shadow-lg w-fit">
+        <div className="flex gap-2 border-y border-gray-300 py-6">
           {Object.entries(toolBarGroups.groups).map(([groupName, tools]) => (
-            <div key={groupName} className="flex gap-1 border-r pr-2 last:border-r-0">
+            <div key={groupName} className="flex gap-1 border-gray-300 border-r pr-2 last:border-r-0">
               {tools.map((tool) => (
                 <Button
                   key={tool.name}
@@ -233,7 +297,7 @@ function NoteView({ noteId }: NoteViewProps) {
           ))}
         </div>
         <input type="file" ref={fileInputRef} className="hidden" name="browse" multiple accept="image/png, image/jpeg" onChange={onSelectFiles} />
-        <div ref={contentEditableRef} contentEditable={true} className="flex flex-col outline outline-blue-300">
+        <div  ref={contentEditableRef} onInput={handleInput} onKeyDown={handleKeyDown} contentEditable={true} className="p-2 mt-1 min-h-[300px] rounded-md focus:outline-2 outline-[#7c8cea] focus:bg-[#f7fbff]">
           {selectedFiles &&
             selectedFiles.map((obj) => {
               return (
@@ -243,8 +307,9 @@ function NoteView({ noteId }: NoteViewProps) {
         </div>
       </div>
     </div>
-
   );
 }
+
+
 
 export default NoteView;
